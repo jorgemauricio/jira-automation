@@ -21,6 +21,11 @@ class JiraReport(FPDF):
         self.cell(0, 10, 'Jira Automation Report - Execution Summary', 0, 1, 'C')
         self.ln(5)
 
+def pdf_safe(text):
+    # Las fuentes base de FPDF (Arial/Helvetica) solo soportan Latin-1;
+    # emojis, comillas tipográficas, flechas, etc. rompen la generación del PDF.
+    return str(text).encode('latin-1', 'replace').decode('latin-1')
+
 # --- VALIDACIÓN AUTOMÁTICA (UNIT TEST INTEGRADO) ---
 def validate_excel_integrity(file_path):
     print("🔍 Validating Excel integrity...")
@@ -132,7 +137,7 @@ def run_automation():
 
         try:
             new_issue = jira.create_issue(fields=issue_dict)
-            results.append({'key': new_issue.key, 'summary': row['Summary'], 'status': 'Success ✅'})
+            results.append({'key': new_issue.key, 'summary': row['Summary'], 'status': 'Success'})
             print(f"✔️ Created: {new_issue.key}")
         except Exception as e:
             results.append({'key': 'FAILED', 'summary': row['Summary'], 'status': f"Error: {str(e)[:40]}"})
@@ -146,7 +151,8 @@ def run_automation():
     pdf.ln(5)
 
     for res in results:
-        pdf.multi_cell(0, 10, f"[{res['status']}] {res['key']} - {res['summary']}", 1)
+        pdf.multi_cell(0, 10, pdf_safe(f"[{res['status']}] {res['key']} - {res['summary']}"), 1)
+        pdf.set_x(pdf.l_margin)  # fpdf2 deja el cursor a la derecha tras multi_cell
 
     pdf.output("Reporte_Carga.pdf")
     print(f"\n🚀 Done! Report generated: Reporte_Carga.pdf")
